@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -53,6 +54,7 @@ const sortPairs = (pairs: Pair[], mode: SortMode): Pair[] => {
 
 export default function Index() {
   const colors = useTheme();
+  const router = useRouter();
 
   const savedPairList = useAppStore(state => state.savedPairList);
   const sourceLanguage = useAppStore(state => state.sourceLanguage);
@@ -220,7 +222,7 @@ export default function Index() {
   return (
     <SafeAreaView
       style={[styles.container, { backgroundColor: colors.background }]}
-      edges={['bottom', 'left', 'right']}
+      edges={['top', 'bottom', 'left', 'right']}
     >
       <View style={styles.inputs}>
         <Input
@@ -248,186 +250,225 @@ export default function Index() {
           submitBehavior="submit"
         />
       </View>
-      {savedPairList.length === 0 ? (
-        <EmptyState
-          onAddStarterPairs={
-            starterPairsFor(sourceLanguage, targetLanguage).length > 0
-              ? () =>
-                  importPairs(starterPairsFor(sourceLanguage, targetLanguage))
-              : undefined
-          }
-        />
-      ) : (
-        <>
-          <View style={styles.listHeader}>
-            <SegmentedControl
-              segments={SORT_SEGMENTS}
-              value={sortMode}
-              onChange={changeSortMode}
-            />
-            <Text variant="caption" color="textSecondary">
-              {`${savedPairList.length} pairs`}
-              {inactiveCount > 0 && ` · ${inactiveCount} inactive`}
-              {archivedPairs.length > 0 && ` · ${archivedPairs.length} learned`}
-            </Text>
-          </View>
-          <SectionList
-            sections={sections}
-            renderItem={({ item }) => (
-              <Swipeable
-                renderRightActions={renderRightActions}
-                onSwipeableOpen={() => deleteWithUndo(item)}
-              >
-                <CollapsiblePair
-                  pair={item}
-                  isCurrent={item.id === currentPairId}
-                  onDelete={() => deleteWithUndo(item)}
-                  onToggle={() => togglePairView(item.id)}
-                  isOpen={item.id === expandedPairId}
-                />
-              </Swipeable>
-            )}
-            renderSectionHeader={({ section }) =>
-              section.title ? (
-                <View style={styles.sectionHeader}>
-                  <View
-                    style={[
-                      styles.separatorLine,
-                      { backgroundColor: colors.border },
-                    ]}
-                  />
-                  <Text variant="caption" color="textSecondary">
-                    {section.title}
-                  </Text>
-                  <View
-                    style={[
-                      styles.separatorLine,
-                      { backgroundColor: colors.border },
-                    ]}
-                  />
-                </View>
-              ) : null
+      <View style={styles.content}>
+        {savedPairList.length === 0 ? (
+          <EmptyState
+            onAddStarterPairs={
+              starterPairsFor(sourceLanguage, targetLanguage).length > 0
+                ? () =>
+                    importPairs(starterPairsFor(sourceLanguage, targetLanguage))
+                : undefined
             }
-            keyExtractor={item => item.id}
-            style={styles.terms}
-            contentContainerStyle={styles.termsContent}
-            stickySectionHeadersEnabled={false}
           />
-        </>
+        ) : (
+          <>
+            <SectionList
+              sections={sections}
+              renderItem={({ item }) => (
+                <Swipeable
+                  renderRightActions={renderRightActions}
+                  onSwipeableOpen={() => deleteWithUndo(item)}
+                >
+                  <CollapsiblePair
+                    pair={item}
+                    isCurrent={item.id === currentPairId}
+                    onDelete={() => deleteWithUndo(item)}
+                    onToggle={() => togglePairView(item.id)}
+                    isOpen={item.id === expandedPairId}
+                  />
+                </Swipeable>
+              )}
+              renderSectionHeader={({ section }) =>
+                section.title ? (
+                  <View style={styles.sectionHeader}>
+                    <View
+                      style={[
+                        styles.separatorLine,
+                        { backgroundColor: colors.border },
+                      ]}
+                    />
+                    <Text variant="caption" color="textSecondary">
+                      {section.title}
+                    </Text>
+                    <View
+                      style={[
+                        styles.separatorLine,
+                        { backgroundColor: colors.border },
+                      ]}
+                    />
+                  </View>
+                ) : null
+              }
+              keyExtractor={item => item.id}
+              style={styles.terms}
+              contentContainerStyle={styles.termsContent}
+              stickySectionHeadersEnabled={false}
+            />
+          </>
+        )}
+        {lastDeleted && (
+          <View
+            style={[
+              styles.undoBar,
+              { backgroundColor: colors.backgroundSelected },
+            ]}
+          >
+            <Text variant="small" numberOfLines={1} style={styles.undoText}>
+              {`Deleted "${lastDeleted.pair.term}"`}
+            </Text>
+            <Button title="Undo" variant="ghost" onPress={undoDelete} />
+          </View>
+        )}
+      </View>
+      {savedPairList.length > 0 && (
+        <View style={styles.listHeader}>
+          <SegmentedControl
+            segments={SORT_SEGMENTS}
+            value={sortMode}
+            onChange={changeSortMode}
+          />
+          <Text variant="caption" color="textSecondary">
+            {`${savedPairList.length} pairs`}
+            {inactiveCount > 0 && ` · ${inactiveCount} inactive`}
+            {archivedPairs.length > 0 && ` · ${archivedPairs.length} learned`}
+          </Text>
+        </View>
       )}
       <View
         style={[
-          styles.controlsContainer,
-          { backgroundColor: colors.backgroundElement },
+          styles.dock,
+          {
+            backgroundColor: colors.backgroundElement,
+            borderColor: colors.border,
+          },
         ]}
       >
-        <IconButton
-          name="shuffle"
-          onPress={randomizePairList}
-          accessibilityLabel="Shuffle pairs"
-        />
         <View style={styles.timerRow}>
-          <SessionCountdown endsAt={sessionEndsAt} />
-          <TextInput
-            placeholder="Timer"
-            placeholderTextColor={colors.textSecondary}
-            value={timerText}
-            keyboardType="number-pad"
-            maxLength={4}
-            style={[
-              styles.timerInput,
-              TypeScale.body,
-              {
-                backgroundColor: colors.background,
-                borderColor: colors.border,
-                color: colors.text,
-              },
-            ]}
-            onChangeText={text => setTimerText(text.replace(/[^0-9]/g, ''))}
-          />
-          <IconButton
-            name="timer"
-            onPress={() => {
-              tapHaptic();
-              playTimed(playableIds(), timerMinutes);
-            }}
-            disabled={!timerIsValid}
-            color={timerIsValid ? 'text' : 'textSecondary'}
-            accessibilityLabel="Start timed playback"
-          />
-        </View>
-      </View>
-      {lastDeleted && (
-        <View
-          style={[
-            styles.undoBar,
-            { backgroundColor: colors.backgroundSelected },
-          ]}
-        >
-          <Text variant="small" numberOfLines={1} style={styles.undoText}>
-            {`Deleted "${lastDeleted.pair.term}"`}
-          </Text>
-          <Button title="Undo" variant="ghost" onPress={undoDelete} />
-        </View>
-      )}
-      <View style={styles.playbackContainer}>
-        {playbackStatus !== 'idle' && (
-          <Pressable
-            onPress={() => {
-              tapHaptic();
-              stop();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Stop playback"
-            style={[
-              styles.sideControl,
-              { backgroundColor: colors.backgroundElement },
-            ]}
-          >
-            <Icon name="stop" size={28} />
-          </Pressable>
-        )}
-        <Pressable
-          onPress={
-            playbackStatus === 'playing'
-              ? () => {
+          {sessionEndsAt !== null ? (
+            <View
+              style={[
+                styles.timerPill,
+                styles.timerPillRunning,
+                { backgroundColor: colors.primaryMuted },
+              ]}
+            >
+              <Icon name="timer" size={20} color="primary" />
+              <SessionCountdown endsAt={sessionEndsAt} />
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.timerPill,
+                {
+                  backgroundColor: colors.background,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <TextInput
+                placeholder="0"
+                placeholderTextColor={colors.textSecondary}
+                value={timerText}
+                keyboardType="number-pad"
+                maxLength={4}
+                selectTextOnFocus
+                accessibilityLabel="Session length in minutes"
+                style={[
+                  styles.timerInput,
+                  TypeScale.bodyBold,
+                  { color: colors.text },
+                ]}
+                onChangeText={text => setTimerText(text.replace(/[^0-9]/g, ''))}
+              />
+              <Text variant="small" color="textSecondary">
+                min
+              </Text>
+              <IconButton
+                name="timer"
+                onPress={() => {
                   tapHaptic();
-                  pause();
-                }
-              : onPlayPress
-          }
-          accessibilityRole="button"
-          accessibilityLabel={
-            playbackStatus === 'playing'
-              ? 'Pause'
-              : playbackStatus === 'paused'
-                ? 'Resume'
-                : 'Play'
-          }
-          style={[styles.playButton, { backgroundColor: colors.primary }]}
-        >
-          <Icon
-            name={playbackStatus === 'playing' ? 'pause' : 'play'}
-            size={40}
-            color="onPrimary"
+                  playTimed(playableIds(), timerMinutes);
+                }}
+                disabled={!timerIsValid}
+                color="primary"
+                accessibilityLabel="Start timed playback"
+              />
+            </View>
+          )}
+        </View>
+        <View style={styles.transportRow}>
+          <IconButton
+            name="shuffle"
+            onPress={randomizePairList}
+            color="textSecondary"
+            accessibilityLabel="Shuffle pairs"
           />
-        </Pressable>
-        {playbackStatus !== 'idle' && (
-          <Pressable
-            onPress={() => {
-              tapHaptic();
-              skipNext();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Next pair"
-            style={[
-              styles.sideControl,
-              { backgroundColor: colors.backgroundElement },
-            ]}
-          >
-            <Icon name="skipNext" size={28} />
-          </Pressable>
-        )}
+          <View style={styles.transport}>
+            {playbackStatus !== 'idle' && (
+              <Pressable
+                onPress={() => {
+                  tapHaptic();
+                  stop();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Stop playback"
+                style={[
+                  styles.sideControl,
+                  { backgroundColor: colors.backgroundSelected },
+                ]}
+              >
+                <Icon name="stop" size={28} />
+              </Pressable>
+            )}
+            <Pressable
+              onPress={
+                playbackStatus === 'playing'
+                  ? () => {
+                      tapHaptic();
+                      pause();
+                    }
+                  : onPlayPress
+              }
+              accessibilityRole="button"
+              accessibilityLabel={
+                playbackStatus === 'playing'
+                  ? 'Pause'
+                  : playbackStatus === 'paused'
+                    ? 'Resume'
+                    : 'Play'
+              }
+              style={[styles.playButton, { backgroundColor: colors.primary }]}
+            >
+              <Icon
+                name={playbackStatus === 'playing' ? 'pause' : 'play'}
+                size={40}
+                color="onPrimary"
+              />
+            </Pressable>
+            {playbackStatus !== 'idle' && (
+              <Pressable
+                onPress={() => {
+                  tapHaptic();
+                  skipNext();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Next pair"
+                style={[
+                  styles.sideControl,
+                  { backgroundColor: colors.backgroundSelected },
+                ]}
+              >
+                <Icon name="skipNext" size={28} />
+              </Pressable>
+            )}
+          </View>
+          <IconButton
+            name="settings"
+            onPress={() => router.push('/settings')}
+            color="textSecondary"
+            accessibilityLabel="Open settings"
+          />
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -444,7 +485,7 @@ const styles = StyleSheet.create({
   },
   listHeader: {
     paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
+    paddingBottom: Spacing.two,
     gap: Spacing.one,
   },
   terms: {
@@ -452,7 +493,8 @@ const styles = StyleSheet.create({
   },
   termsContent: {
     paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.six + Spacing.five,
+    paddingTop: Spacing.two,
+    paddingBottom: Spacing.three,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -472,30 +514,47 @@ const styles = StyleSheet.create({
     borderRadius: Radii.lg,
     marginVertical: Spacing.one,
   },
-  controlsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.two,
+  content: {
+    flex: 1,
+  },
+  dock: {
+    marginHorizontal: Spacing.three,
+    marginBottom: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.three,
+    gap: Spacing.three,
+    borderRadius: Radii.xl,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   timerRow: {
     flexDirection: 'row',
+    justifyContent: 'center',
+  },
+  timerPill: {
+    flexDirection: 'row',
     alignItems: 'center',
+    height: 44,
+    paddingLeft: Spacing.three,
+    gap: Spacing.one,
+    borderRadius: Radii.full,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  timerPillRunning: {
+    paddingRight: Spacing.three,
     gap: Spacing.two,
+    borderWidth: 0,
   },
   timerInput: {
-    borderWidth: 1,
-    borderRadius: Radii.md,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.one,
-    minWidth: 64,
-    textAlign: 'center',
+    minWidth: 28,
+    paddingVertical: 0,
+    paddingHorizontal: 0,
+    textAlign: 'right',
   },
   undoBar: {
     position: 'absolute',
     left: Spacing.three,
     right: Spacing.three,
-    bottom: 104,
+    bottom: Spacing.two,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -507,11 +566,12 @@ const styles = StyleSheet.create({
   undoText: {
     flex: 1,
   },
-  playbackContainer: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: Spacing.two,
+  transportRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  transport: {
+    flex: 1,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
@@ -523,7 +583,6 @@ const styles = StyleSheet.create({
     borderRadius: Radii.full,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 3,
   },
   playButton: {
     width: 72,

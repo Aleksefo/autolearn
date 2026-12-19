@@ -26,6 +26,10 @@ installed). Build locally with `npx expo run:android` / `run:ios`, or in the
 cloud with `npx eas-cli build -p android --profile development` (profiles live
 in `eas.json`).
 
+Over-the-air updates (JS-only changes, no new build): `bun run ota` asks what
+changed and publishes to the `preview` channel. Native changes (new native
+module, SDK upgrade, `app.json`) need a `version` bump and a new build.
+
 Checks:
 
 ```bash

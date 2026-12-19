@@ -239,6 +239,12 @@ look intentional; VoiceOver can operate every control.
       `sentry-expo`) — recommended even for v1.0.
 - [ ] Recreate `eas.json` (deleted during the upgrade) with development / preview /
       production profiles; confirm the EAS project link (`extra.eas.projectId` is set).
+- [x] **OTA updates:** `expo-updates` installed and set up with
+      `eas update:configure` (`runtimeVersion` policy `appVersion`, one channel per
+      build profile). `bun run ota` (`scripts/ota-update.js`) asks what changed and
+      publishes to the `preview` channel. Installed apps only receive updates after
+      a new build that includes `expo-updates`; native changes still need a
+      `version` bump and a rebuild.
 - [ ] CI: EAS Workflow or GitHub Action running lint + typecheck + tests on PRs.
 - [ ] Store prep: bundle version strategy (`autoIncrement`), iOS privacy manifest /
       Play data-safety form (easy story: all data local, no tracking), privacy policy

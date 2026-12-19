@@ -21,10 +21,20 @@ bun install
 bun start          # Metro on port 8095 (8081/8090 are used by other apps)
 ```
 
-SDK 57 has no Expo Go — use a development build (`expo-dev-client` is
+SDK 58 has no Expo Go — use a development build (`expo-dev-client` is
 installed). Build locally with `npx expo run:android` / `run:ios`, or in the
 cloud with `npx eas-cli build -p android --profile development` (profiles live
 in `eas.json`).
+
+**Releasing** is one command, `bun run release` (add `--local` to build on this
+Mac instead of the EAS cloud). It needs a clean git tree and compares the
+project's native fingerprint with the latest `preview` build. Nothing native
+changed: it asks what changed and publishes over the air. Native code changed:
+it raises `version` in `app.json`, commits that, makes a new `preview` build
+and publishes one last update to the previous version that shows an "Update
+required" screen linking to the new `.apk`. `bun run release --dry-run` only
+reports which of the two it would do. Builds made with `--local` are recorded
+in `scripts/local-builds.json`; do not rewrite released history.
 
 Over-the-air updates (JS-only changes, no new build): `bun run ota` asks what
 changed and publishes to the `preview` channel. Native changes (new native

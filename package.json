@@ -62,6 +62,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "format": "prettier --write .",
+    "release": "node ./scripts/release.js",
     "ota": "node ./scripts/ota-update.js"
   },
   "jest": {

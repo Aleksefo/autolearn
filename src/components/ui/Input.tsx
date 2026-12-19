@@ -4,6 +4,7 @@ import {
   StyleSheet,
   TextInput,
   View,
+  type TextInputInstance,
   type TextInputProps,
 } from 'react-native';
 
@@ -34,7 +35,7 @@ export type InputProps = Pick<
   clearable?: boolean;
 };
 
-export const Input = forwardRef<TextInput, InputProps>(function Input(
+export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
   { label, error, editable = true, clearable = false, ...rest },
   ref,
 ) {

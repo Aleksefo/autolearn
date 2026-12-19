@@ -7,6 +7,7 @@ import {
   StyleSheet,
   TextInput,
   View,
+  type TextInputInstance,
 } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -78,8 +79,8 @@ export default function Index() {
 
   const [term, setTerm] = useState('');
   const [definition, setDefinition] = useState('');
-  const termRef = useRef<TextInput>(null);
-  const definitionRef = useRef<TextInput>(null);
+  const termRef = useRef<TextInputInstance>(null);
+  const definitionRef = useRef<TextInputInstance>(null);
 
   // View state only; the store owns the data. Order and expansion are keyed by
   // pair id so they stay correct across shuffles and deletes.

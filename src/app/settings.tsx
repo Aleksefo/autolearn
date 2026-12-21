@@ -16,6 +16,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { listensThisWeek, useAppStore } from '@/state/store';
 import { ThemeSetting } from '@/state/types';
+import { appVersion, updatePublishedAt } from '@/utils/appVersion';
 import { parsePairsCsv, serializePairsToCsv } from '@/utils/csv';
 
 const REPEAT_OPTIONS = [1, 2, 3].map(value => ({
@@ -229,6 +230,20 @@ export default function Settings() {
         CSV columns: term, definition, sourceLanguage, targetLanguage. Rows
         already in your list are skipped.
       </Text>
+
+      <View style={styles.version}>
+        <Text variant="caption" color="textSecondary">
+          {`Version ${appVersion}`}
+        </Text>
+        <Text variant="caption" color="textSecondary">
+          {updatePublishedAt
+            ? `Update from ${updatePublishedAt.toLocaleString(undefined, {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              })}`
+            : 'No update installed yet'}
+        </Text>
+      </View>
     </ScrollView>
   );
 }
@@ -257,5 +272,10 @@ const styles = StyleSheet.create({
   },
   slider: {
     width: '100%',
+  },
+  version: {
+    alignItems: 'center',
+    gap: Spacing.half,
+    marginTop: Spacing.four,
   },
 });
